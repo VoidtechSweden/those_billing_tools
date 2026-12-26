@@ -1,5 +1,8 @@
 import subprocess
 import sys
+from pathlib import Path
+from urllib.parse import urlparse
+from urllib.request import url2pathname
 
 import pytest
 from billing.pdf_converter import InvoicePdfConverter, PdfConversionError
@@ -20,6 +23,9 @@ def convert(tmp_path, monkeypatch):
         def fake_run(command, **kwargs):
             assert command[0] == str(converter)
             assert str(invoice_path) in command
+            profile = next(a for a in command if a.startswith("-env:")).split("=")[1]
+            settings = Path(url2pathname(urlparse(profile).path), "user")
+            assert "sv-SE" in (settings / "registrymodifications.xcu").read_text()
             # Also on failure, since an incomplete PDF may be left behind
             (tmp_path / "invoice.pdf").touch()
             return subprocess.CompletedProcess(command, returncode, "", "")
