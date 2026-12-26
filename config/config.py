@@ -158,6 +158,9 @@ class Configuration:
                     elif "{" in value and "}" in value:
                         replacement_pattern = ConfigPattern()
                         replacement_pattern.create(value, self.__custom_placeholders)
+                        assert (
+                            not replacement_pattern.contains_number()
+                        ), f"'{{number}}' can only be used in invoice_pattern, not in [{section}] [{option}]"
                         parser.set(section, option, replacement_pattern.to_string())
                         substitution_performed = True
 

@@ -75,7 +75,7 @@ This pattern will match any filename like these:
 
 | Dynamic Placeholder| Matches dynamically against                |
 |----------------|-----------------------------------------------------|
-| `{number}`     | Any number of any length |
+| `{number}`     | Any number of any length. Can only be used in `invoice_pattern` |
 | `{date}`       | Any date in `YYYY-MM-DD` format (e.g., `2025-11-23`) |
 | `{year}`       | Any four number year (e.g., `2025`)|
 | `{month}`      | Any month in human-readable format (e.g., "November") |

@@ -208,3 +208,15 @@ class TestInvoicePattern:
                 "number", expected_invoice_name
             )
             assert found_number == str(invoice_number)
+
+
+def test_number_outside_invoice_pattern():
+    """
+    TEST: Loading a configuration file with {number} in another field than invoice_pattern
+
+    EXPECTED: AssertionError is raised, instead of the number silently becoming 0
+    """
+
+    with pytest.raises(AssertionError, match="invoice_subject"):
+        with temporary_config([("mailing", "invoice_subject", "Faktura {number}")]):
+            pass
