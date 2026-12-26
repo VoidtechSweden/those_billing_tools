@@ -18,7 +18,7 @@ from config.config import Configuration
 import sys
 
 
-def main():
+def main() -> None:
     print(f"Creating invoice for {Configuration.instance().identification.company}")
 
     # Get the correct template to use

@@ -10,14 +10,14 @@ from config.substitution_modules.staticstring_substitution import (
 
 class ConfigPattern:
 
-    def __init__(self):
-        self.__modules = []
+    def __init__(self) -> None:
+        self.__modules: list[SubstitutionModule] = []
 
-    def create(self, string, custom_placeholders):
+    def create(self, string: str, custom_placeholders: list[tuple[str, str]]) -> None:
         """Given a pattern string, extract and return a list of SubstitutionModule instances representing the pattern."""
 
         def create_substitution_module(
-            string: str, custom_placeholders
+            string: str, custom_placeholders: list[tuple[str, str]]
         ) -> SubstitutionModule:
             if string.startswith("{") and string.endswith("}"):
                 # split on colon to allow parameters

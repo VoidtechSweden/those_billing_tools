@@ -1,10 +1,11 @@
+from datetime import datetime
 from billing.fields.invoice_field import InvoiceField
 
 
 class MonthPeriodField(InvoiceField):
     """Class for invoice month period field"""
 
-    def __init__(self, date) -> None:
+    def __init__(self, date: datetime) -> None:
         self.__date = date
         self.__month_period = ""
         super().__init__()

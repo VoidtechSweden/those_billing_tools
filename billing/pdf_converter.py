@@ -18,7 +18,7 @@ class InvoicePdfConverter:
             assert False, f"Unsupported OS: {sys.platform}"
 
     @staticmethod
-    def convert_invoice(invoice_path) -> str | None:
+    def convert_invoice(invoice_path: str) -> str | None:
         """
         Convert the given excel invoice file to PDF using LibreOffice if installed
         Returns the path to the PDF file, or None if conversion failed

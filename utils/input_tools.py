@@ -4,7 +4,7 @@ from utils import exit_tools
 import locale
 
 
-def input_password(prompt) -> str:
+def input_password(prompt: str) -> str:
     """
     Prompt the user for a password (input hidden)
     """
@@ -18,7 +18,9 @@ def input_password(prompt) -> str:
             print("Password can not be empty.")
 
 
-def __input_number(prompt, default: float | int | None, force_integer) -> float | int:
+def __input_number(
+    prompt: str, default: float | int | None, force_integer: bool
+) -> float | int:
     """
     Prompt the user for a number, with a default value
     """
@@ -49,21 +51,21 @@ def __input_number(prompt, default: float | int | None, force_integer) -> float 
             )
 
 
-def input_number(prompt, default: float | None = None) -> float:
+def input_number(prompt: str, default: float | None = None) -> float:
     """
     Wrapper for __input_number to handle float inputs
     """
     return float(__input_number(prompt, default, False))
 
 
-def input_integer(prompt, default: int | None = None) -> int:
+def input_integer(prompt: str, default: int | None = None) -> int:
     """
     Wrapper for __input_number to handle integer inputs
     """
     return int(__input_number(prompt, default, True))
 
 
-def input_date(prompt, default) -> datetime:
+def input_date(prompt: str, default: datetime) -> datetime:
     """
     Prompt the user for a date in YYYY-MM-DD format, with a default value
     """
@@ -79,7 +81,9 @@ def input_date(prompt, default) -> datetime:
             print("Invalid date format. Please enter a date in the format YYYY-MM-DD.")
 
 
-def select_indexed_item(prompt, items, optional_selection=False):
+def select_indexed_item(
+    prompt: str, items: list[str], optional_selection: bool = False
+) -> tuple[str, int] | tuple[None, None]:
     """
     Prompt the user to select an item from a list by index
     returns the selected item and its index

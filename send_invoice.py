@@ -15,7 +15,7 @@ from billing import billing_tools
 from mail import email
 
 
-def main():
+def main() -> None:
     print("E-mailer for invoices")
 
     # Get invoice number

@@ -19,10 +19,9 @@ def try_import(module_name: str, package_name: str | None = None) -> Any:
             f"Error: Could not import module '{module_name}'. Try installing using pip install {package_name}"
         )
         paused_exit("Unresolvable dependency encountered")
-        return None
 
 
-def ensure_python3():
+def ensure_python3() -> None:
     """
     Ensure that the script is running under Python 3
     """

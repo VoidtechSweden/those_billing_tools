@@ -22,11 +22,11 @@ class Email:
 
     def __init__(
         self,
-        recipient,
-        subject_text,
-        body_text,
-        cc_recipient=None,
-        attachment_path=None,
+        recipient: str,
+        subject_text: str,
+        body_text: str,
+        cc_recipient: str | None = None,
+        attachment_path: str | None = None,
     ) -> None:
         self.recipient: str = recipient
         self.subject_text: str = subject_text

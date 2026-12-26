@@ -5,7 +5,7 @@ from utils import input_tools
 class BillableItemField(InvoiceField):
     """Class for invoice billable item field"""
 
-    def __init__(self, field_number, item_description):
+    def __init__(self, field_number: str, item_description: str) -> None:
         self._field_number = field_number
         self._item_description = item_description
         self._billable_value: float = 0.0
@@ -18,10 +18,10 @@ class BillableItemField(InvoiceField):
     def get_field(self) -> str:
         return self._field_number
 
-    def _process_value(self):
+    def _process_value(self) -> None:
         self._billable_value = input_tools.input_number(
             f"Enter {self.get_description()}"
         )
 
-    def get_description(self):
+    def get_description(self) -> str:
         return self._item_description

@@ -1,13 +1,21 @@
+from types import TracebackType
+from typing import NoReturn
+
+
 def paused_exit(
     message: str, exit_message: str = "Press Enter to quit...", exit_code: int = 0
-) -> None:
+) -> NoReturn:
     """Pause the exit to allow user to read the message."""
     print(message)
     input(exit_message)
     exit(exit_code)
 
 
-def ows_abort_handler(exc_type, exc_value, exc_traceback) -> None:
+def ows_abort_handler(
+    exc_type: type[BaseException],
+    exc_value: BaseException,
+    exc_traceback: TracebackType | None,
+) -> None:
     """Handle unhandled exceptions and pause the exit to allow user to read the error."""
     # identify if used pressed ctrl+c
     if issubclass(exc_type, KeyboardInterrupt):
