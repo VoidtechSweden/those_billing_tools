@@ -106,3 +106,27 @@ def test_special_characters_in_pattern(placeholder):
         with temporary_invoices([1]):
             assert billing_tools.invoice_already_exists(1)
             assert billing_tools.get_latest_invoice_nr() == 1
+
+
+def test_find_invoice_from_earlier_year(tmp_path):
+    """
+    TEST: Finding an invoice whose file name contains an earlier year than the current
+
+    EXPECTED: The invoice is found, copies of it are ignored, and new invoices are saved next to it
+    """
+
+    config_fields = [
+        ("billing", "invoice_pattern", "{year} {company}-{number}"),
+        ("billing", "invoices_path", str(tmp_path)),
+    ]
+    invoice_path = tmp_path / "2001" / "2001 MyCompany-7.xlsx"
+    invoice_path.parent.mkdir()
+    invoice_path.touch()
+    (tmp_path / "2001 MyCompany-7 copy.xlsx").touch()
+
+    with temporary_config(updated_fields=config_fields):
+        assert billing_tools.get_invoice_path_from_nr(7) == str(invoice_path)
+        assert billing_tools.get_invoice_path_from_nr(8) is None
+        assert os.path.dirname(billing_tools.create_invoice_path(8)) == str(
+            invoice_path.parent
+        )
