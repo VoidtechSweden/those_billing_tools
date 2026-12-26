@@ -3,6 +3,7 @@ import contextlib
 import os
 import tempfile
 
+import pytest
 from config.config import Configuration
 
 CONFIG_TEMPLATE_PATH = os.path.join(os.path.dirname(__file__), "../template.config")
@@ -38,3 +39,14 @@ def temporary_config(updated_fields=[], invalid=False):
             tmp.name
         )  # Needed to reload singleton
         yield
+
+
+@pytest.fixture
+def answer_prompts(monkeypatch):
+    """Answer the coming input prompts with the given answers, in order."""
+
+    def answer(*answers):
+        remaining = iter(answers)
+        monkeypatch.setattr("builtins.input", lambda prompt="": next(remaining))
+
+    return answer
