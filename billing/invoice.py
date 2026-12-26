@@ -7,6 +7,7 @@ from utils import output_tools, platform_tools
 import os
 
 openpyxl = platform_tools.try_import("openpyxl")
+PageSetupProperties = openpyxl.worksheet.properties.PageSetupProperties
 
 BILL_FILE_TYPE = ".xlsx"
 
@@ -56,6 +57,11 @@ class Invoice:
         # Write all fields
         for field in self._invoice_fields:
             ws[field.get_field()] = field.get_value()
+
+        # A missing template font can widen the columns past the only page in the PDF
+        ws.sheet_properties.pageSetUpPr = PageSetupProperties(fitToPage=True)
+        ws.page_setup.fitToWidth = 1
+        ws.page_setup.fitToHeight = 0  # Any number of pages
 
         wb.save(self._invoice_path)
 

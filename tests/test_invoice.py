@@ -30,3 +30,27 @@ def test_template_image_is_kept(tmp_path):
 
     written = openpyxl.load_workbook(tmp_path / "MyCompany Faktura 1.xlsx")
     assert len(written.worksheets[0]._images) == 1  # type: ignore[attr-defined]
+
+
+def test_all_columns_fit_on_the_page(tmp_path):
+    """
+    TEST: Writing an invoice from a template that is not scaled to the page
+
+    EXPECTED: The invoice is scaled to the page width, so that no columns are missing in the PDF
+    """
+
+    openpyxl.Workbook().save(tmp_path / "template.xlsx")
+
+    config_fields = [
+        ("billing", "invoices_path", str(tmp_path)),
+        ("billing", "create_pdf", "False"),
+    ]
+    with temporary_config(updated_fields=config_fields):
+        invoice = Invoice(str(tmp_path / "template.xlsx"))
+        invoice.set_invoice_number(1)
+        invoice.write_invoice()
+
+    sheet = openpyxl.load_workbook(tmp_path / "MyCompany Faktura 1.xlsx").worksheets[0]
+    assert sheet.sheet_properties.pageSetUpPr.fitToPage  # type: ignore[union-attr]
+    assert sheet.page_setup.fitToWidth == 1
+    assert sheet.page_setup.fitToHeight == 0
