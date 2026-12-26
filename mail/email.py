@@ -3,6 +3,7 @@ from email.message import EmailMessage
 import mimetypes
 import os
 import smtplib
+import ssl
 from config.config import Configuration
 from utils import input_tools
 
@@ -118,7 +119,7 @@ class Email:
                 print("Sending ehlo...")
                 smtp_connection.ehlo()
                 print("Starting TLS...")
-                smtp_connection.starttls()
+                smtp_connection.starttls(context=ssl.create_default_context())
                 if not server_settings.SMTP_PASSWORD:
                     server_settings.SMTP_PASSWORD = input_tools.input_password(
                         "Enter password to SMTP server"
