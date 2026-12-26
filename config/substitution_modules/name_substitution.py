@@ -1,3 +1,4 @@
+import re
 from config.config import Configuration
 from config.substitution_modules.substitution_module import (
     SubstitutionModule,
@@ -9,7 +10,7 @@ from config.substitution_modules.substitution_module import (
 class NameSubstitution(SubstitutionModule):
 
     def match(self) -> str:
-        return f"{Configuration.instance().identification.name}"
+        return re.escape(Configuration.instance().identification.name)
 
     @classmethod
     def name(cls) -> str:

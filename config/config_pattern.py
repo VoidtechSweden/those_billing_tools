@@ -10,14 +10,14 @@ from config.substitution_modules.staticstring_substitution import (
 
 class ConfigPattern:
 
-    def __init__(self):
-        self.__modules = []
+    def __init__(self) -> None:
+        self.__modules: list[SubstitutionModule] = []
 
-    def create(self, string, custom_placeholders):
+    def create(self, string: str, custom_placeholders: list[tuple[str, str]]) -> None:
         """Given a pattern string, extract and return a list of SubstitutionModule instances representing the pattern."""
 
         def create_substitution_module(
-            string: str, custom_placeholders
+            string: str, custom_placeholders: list[tuple[str, str]]
         ) -> SubstitutionModule:
             if string.startswith("{") and string.endswith("}"):
                 # split on colon to allow parameters
@@ -120,13 +120,13 @@ class ConfigPattern:
             start_regexp += module.match()
 
         # Find the value that starts after the start_regexp and matches the module_regexp
-        match = re.search(start_regexp, text)
+        match = re.search(start_regexp, text, re.IGNORECASE)
         assert match is not None, f"Pattern '{start_regexp}' not found in {text}"
         prefix: str = match.group(0)
 
         # remove the found prefix from the text
         remaining_text: str = text[len(prefix) :]
-        match2 = re.search(module_regexp, remaining_text)
+        match2 = re.search(module_regexp, remaining_text, re.IGNORECASE)
         assert (
             match2 is not None
         ), f"Pattern module '{targetmodule}' not found in {remaining_text}"

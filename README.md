@@ -20,7 +20,7 @@ Billing tools for THoSE consultants
 
 1. Windows or Linux
 2. Python 3 or later
-3. openpyxl for excel file manipulation (install with pip install openpyxl, or run scripts within pipenv)
+3. openpyxl for excel file manipulation, and pillow to keep images such as logos from the template (install with pip install openpyxl pillow, or run scripts within pipenv)
 4. For PDF conversion: Libreoffice installed
 5. For E-Mailing: Access to an SMTP server (THoSE outlook will not work)
 
@@ -42,7 +42,7 @@ For detailed description about each field in the config file, see [Configuration
 1. Make sure you have configured SMTP correctly in the config 
 2. Run `send_invoice.py` (Either by running from explorer, or from terminal)
 3. Select the invoice number you want to send.
-4. The script will email the invoice to THoSE and optionally to your billing system, depending on your configuration.
+4. The script will email the invoice to THoSE and optionally to your billing system, depending on your configuration. Each mail can be skipped, for example if only the PDF mail failed the last time.
 > **Note**: Your own email will always get a bcc of the sent emails
 
 ### Tips

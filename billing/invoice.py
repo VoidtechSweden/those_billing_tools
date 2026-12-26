@@ -16,7 +16,7 @@ class Invoice:
     Invoice to change invoice fields in a template file and write to a new file
     """
 
-    def __init__(self, template_file) -> None:
+    def __init__(self, template_file: str) -> None:
         self._invoice_fields: list[InvoiceField] = []
         self._template_file: str = template_file
         self._invoice_number: int = 0
@@ -64,7 +64,7 @@ class Invoice:
             if pdf_path is not None:
                 self._pdf_path = pdf_path
 
-    def print_summary(self):
+    def print_summary(self) -> None:
         print("")
         print("================================")
         print("\nINVOICE SUMMARY")

@@ -2,6 +2,8 @@ import contextlib
 import os
 import shutil
 import tempfile
+
+import pytest
 from billing import billing_tools
 from config.config import Configuration
 from tests.conftest import temporary_config
@@ -85,3 +87,59 @@ def test_invoice_numbers():
             assert invoices_path in os.path.dirname(
                 new_invoice_path
             ), "Failed to create correct invoice path for new invoice number."
+
+
+@pytest.mark.parametrize("placeholder", ["company", "name"])
+def test_special_characters_in_pattern(placeholder):
+    """
+    TEST: Finding invoices when the company or sender name contains regexp characters
+
+    EXPECTED: The existing invoice is found, so that it can not be overwritten
+    """
+
+    config_fields = [
+        ("billing", "invoice_pattern", f"{{{placeholder}}} Faktura {{number}}"),
+        ("identification", placeholder, "C++ (Sweden) AB"),
+    ]
+
+    with temporary_config(updated_fields=config_fields):
+        with temporary_invoices([1]):
+            assert billing_tools.invoice_already_exists(1)
+            assert billing_tools.get_latest_invoice_nr() == 1
+
+
+def test_find_invoice_from_earlier_year(tmp_path):
+    """
+    TEST: Finding an invoice whose file name contains an earlier year than the current
+
+    EXPECTED: The invoice is found, copies of it are ignored, and new invoices are saved next to it
+    """
+
+    config_fields = [
+        ("billing", "invoice_pattern", "{year} {company}-{number}"),
+        ("billing", "invoices_path", str(tmp_path)),
+    ]
+    invoice_path = tmp_path / "2001" / "2001 MyCompany-7.xlsx"
+    invoice_path.parent.mkdir()
+    invoice_path.touch()
+    (tmp_path / "2001 MyCompany-7 copy.xlsx").touch()
+
+    with temporary_config(updated_fields=config_fields):
+        assert billing_tools.get_invoice_path_from_nr(7) == str(invoice_path)
+        assert billing_tools.get_invoice_path_from_nr(8) is None
+        assert os.path.dirname(billing_tools.create_invoice_path(8)) == str(
+            invoice_path.parent
+        )
+
+
+def test_invoice_with_different_case(tmp_path):
+    """
+    TEST: Reading the number of an invoice whose file name has another case than the pattern
+
+    EXPECTED: The invoice number is found
+    """
+
+    (tmp_path / "mycompany faktura 3.xlsx").touch()
+
+    with temporary_config([("billing", "invoices_path", str(tmp_path))]):
+        assert billing_tools.get_latest_invoice_nr() == 3

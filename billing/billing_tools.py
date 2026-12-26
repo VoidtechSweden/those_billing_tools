@@ -76,12 +76,31 @@ def get_invoice_path_from_nr(invoice_number: int) -> str | None:
 
     invoice_name = create_invoice_name(invoice_number)
 
-    invoice_files = __find_all_invoices()
-    for invoice_file in invoice_files:
-        if os.path.basename(invoice_file) == invoice_name:
-            return invoice_file
+    invoice_pattern = Configuration.instance().billing.invoice_pattern
+    invoice_regexp = invoice_pattern.get_regexp() + re.escape(BILL_FILE_TYPE)
 
-    return None
+    # Compare numbers and not names, since the name may contain the date of creation
+    matches = [
+        invoice_file
+        for invoice_file in __find_all_invoices()
+        if re.fullmatch(invoice_regexp, os.path.basename(invoice_file))
+        and int(
+            invoice_pattern.find_substitution_value(
+                "number", os.path.basename(invoice_file)
+            )
+        )
+        == invoice_number
+    ]
+
+    # If the number is used more than once, prefer today's name and then the newest file
+    return max(
+        matches,
+        key=lambda path: (
+            os.path.basename(path) == invoice_name,
+            os.path.getmtime(path),
+        ),
+        default=None,
+    )
 
 
 def create_invoice_name(invoice_number: int) -> str:
@@ -132,9 +151,11 @@ def get_invoice_template_file() -> str:
     elif len(template_files) == 1:
         template_file = template_files[0]
     else:
-        template_file, index = input_tools.select_indexed_item(
+        selected, _ = input_tools.select_indexed_item(
             "Select a billing template", template_files
         )
+        assert selected is not None, "No billing template selected"
+        template_file = selected
     return template_file
 
 

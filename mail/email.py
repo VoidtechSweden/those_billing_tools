@@ -3,6 +3,7 @@ from email.message import EmailMessage
 import mimetypes
 import os
 import smtplib
+import ssl
 from config.config import Configuration
 from utils import input_tools
 
@@ -21,11 +22,11 @@ class Email:
 
     def __init__(
         self,
-        recipient,
-        subject_text,
-        body_text,
-        cc_recipient=None,
-        attachment_path=None,
+        recipient: str,
+        subject_text: str,
+        body_text: str,
+        cc_recipient: str | None = None,
+        attachment_path: str | None = None,
     ) -> None:
         self.recipient: str = recipient
         self.subject_text: str = subject_text
@@ -39,7 +40,7 @@ class Email:
     def send(self) -> bool:
         """
         Send an email with an optional attachment
-        return True if sent OK, False if failed
+        return True if sent OK or skipped by the user, False if failed
         """
         sent = False
 
@@ -61,7 +62,9 @@ class Email:
         print(f"SUBJECT: '{self.subject_text}'")
         print(f"BODY:    '{self.body_text}'")
         print("================================")
-        input("Press enter to send or ctrl-c to cancel.")
+        if input("Press enter to send, s to skip this mail, or ctrl-c to cancel. "):
+            print("Skipped, mail not sent.")
+            return True
 
         # Create the container email message.
         msg = EmailMessage()
@@ -118,7 +121,7 @@ class Email:
                 print("Sending ehlo...")
                 smtp_connection.ehlo()
                 print("Starting TLS...")
-                smtp_connection.starttls()
+                smtp_connection.starttls(context=ssl.create_default_context())
                 if not server_settings.SMTP_PASSWORD:
                     server_settings.SMTP_PASSWORD = input_tools.input_password(
                         "Enter password to SMTP server"

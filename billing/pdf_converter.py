@@ -18,7 +18,7 @@ class InvoicePdfConverter:
             assert False, f"Unsupported OS: {sys.platform}"
 
     @staticmethod
-    def convert_invoice(invoice_path) -> str | None:
+    def convert_invoice(invoice_path: str) -> str | None:
         """
         Convert the given excel invoice file to PDF using LibreOffice if installed
         Returns the path to the PDF file, or None if conversion failed
@@ -30,17 +30,19 @@ class InvoicePdfConverter:
             return None
 
         pdf_converter = Configuration.instance().billing.pdf_converter
-        if not pdf_converter.endswith(
+        # Check if the pdf_converter is a valid command with shutil.which , and use that path if found
+        which_result = shutil.which(pdf_converter)
+        if which_result is not None:
+            pdf_converter = which_result
+
+        # Checked after which, since it adds a missing .exe on Windows
+        if not pdf_converter.lower().endswith(
             InvoicePdfConverter.__get_expected_executable_name()
         ):
             print(
                 f"Cannot create PDF. Specified PDF converter {pdf_converter} is not a {InvoicePdfConverter.__get_expected_executable_name()}"
             )
-
-        # Check if the pdf_converter is a valid command with shutil.which , and use that path if found
-        which_result = shutil.which(pdf_converter)
-        if which_result is not None:
-            pdf_converter = which_result
+            return None
 
         if os.path.exists(pdf_converter):
             proposed_pdf_path = invoice_path.replace(".xlsx", ".pdf")

@@ -5,7 +5,7 @@ import importlib
 import os
 
 
-def register_substitution_module(cls):
+def register_substitution_module[T: type[SubstitutionModule]](cls: T) -> T:
     SubstitutionModuleRegistry.register(cls)
     return cls
 
@@ -30,6 +30,9 @@ class SubstitutionModule(ABC):
     def to_string(self) -> str:
         """The output string for the pattern"""
         assert False, "You must implement to_string() method"
+
+    def set_number(self, invoice_number: int) -> None:
+        """Set the invoice number. Only has an effect for the {number} module"""
 
 
 class SubstitutionModuleRegistry:

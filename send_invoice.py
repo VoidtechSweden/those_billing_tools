@@ -15,7 +15,7 @@ from billing import billing_tools
 from mail import email
 
 
-def main():
+def main() -> None:
     print("E-mailer for invoices")
 
     # Get invoice number
@@ -56,7 +56,7 @@ def main():
         if not pdf_email.send():
             exit_tools.paused_exit("Could not send PDF invoice email")
 
-    exit_tools.paused_exit("Invoices sent!")
+    exit_tools.paused_exit("Finished!")
 
 
 if __name__ == "__main__":

@@ -4,6 +4,9 @@ from config.config_pattern import ConfigPattern
 
 from dataclasses import dataclass
 
+# Each round resolves one level of placeholders that refer to other placeholders
+MAX_SUBSTITUTION_ROUNDS = 10
+
 
 @dataclass
 class IdentificationConfig:
@@ -15,7 +18,7 @@ class IdentificationConfig:
 @dataclass
 class BillingConfig:
     invoices_path: str
-    invoice_pattern: ConfigPattern | None
+    invoice_pattern: ConfigPattern
     template_path: str
     template_prefix: str
     create_pdf: bool
@@ -48,26 +51,27 @@ class DebugConfig:
 
 # Singleton implementation
 class Configuration:
-    _instance = None
+    _instance: "Configuration | None" = None
+    config_file: str
 
-    def __new__(cls):
+    def __new__(cls) -> "Configuration":
         if cls._instance is None:
             cls._instance = super().__new__(cls)
             cls._instance._initialized = False
         return cls._instance
 
-    def __init__(self):
+    def __init__(self) -> None:
         if getattr(self, "_initialized", False):
             return
         self._initialized = True
 
-    def reload_config_file(self, config_file=None) -> None:
+    def reload_config_file(self, config_file: str | None = None) -> None:
         if config_file:
             self.config_file = config_file
         self._load()
 
     @classmethod
-    def instance(cls, config_file="my.config"):
+    def instance(cls, config_file: str = "my.config") -> "Configuration":
         if cls._instance is None:
             cls._instance = cls()
             cls._instance.config_file = config_file
@@ -84,7 +88,7 @@ class Configuration:
         )
         self.billing = BillingConfig(
             invoices_path=parser.get("billing", "invoices_path"),
-            invoice_pattern=None,  # to be set later
+            invoice_pattern=ConfigPattern(),  # to be set later
             template_path=parser.get("billing", "template_path"),
             template_prefix=parser.get("billing", "template_prefix"),
             create_pdf=parser.getboolean("billing", "create_pdf"),
@@ -123,7 +127,7 @@ class Configuration:
             )
 
         print(f"Loading configuration from '{self.config_file}'")
-        parser = configparser.ConfigParser()
+        parser = configparser.ConfigParser(interpolation=None)
         templateparser = configparser.ConfigParser()
         templateparser.read(template_file, encoding="utf-8")
         parser.read(self.config_file, encoding="utf-8")
@@ -137,7 +141,7 @@ class Configuration:
                     ), f"Missing configuration from template: [{section}] [{option}]"
 
         # Load dataclasses and perform substitution until no substitution patterns are found
-        while True:
+        for _ in range(MAX_SUBSTITUTION_ROUNDS):
             substitution_performed = False
             self.__populate_dataclasses_from_parser(parser)
 
@@ -158,8 +162,15 @@ class Configuration:
                     elif "{" in value and "}" in value:
                         replacement_pattern = ConfigPattern()
                         replacement_pattern.create(value, self.__custom_placeholders)
+                        assert (
+                            not replacement_pattern.contains_number()
+                        ), f"'{{number}}' can only be used in invoice_pattern, not in [{section}] [{option}]"
                         parser.set(section, option, replacement_pattern.to_string())
                         substitution_performed = True
 
             if not substitution_performed:
                 break
+        else:
+            assert (
+                False
+            ), "Could not resolve all placeholders. Check for placeholders that refer to themselves"
