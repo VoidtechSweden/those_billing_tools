@@ -2,10 +2,21 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
+from pathlib import Path
 
 from config.config import Configuration
 
 CHECK_CONFIG = "Check pdf_converter in the configuration file."
+
+# Decimal comma and Swedish dates, regardless of the language of the computer
+SWEDISH_SETTINGS = """<?xml version="1.0" encoding="UTF-8"?>
+<oor:items xmlns:oor="http://openoffice.org/2001/registry">
+<item oor:path="/org.openoffice.Setup/L10N">
+<prop oor:name="ooSetupSystemLocale" oor:op="fuse"><value>sv-SE</value></prop>
+</item>
+</oor:items>
+"""
 
 
 class PdfConversionError(Exception):
@@ -55,19 +66,25 @@ class InvoicePdfConverter:
 
         proposed_pdf_path = invoice_path.replace(".xlsx", ".pdf")
         print("\nCreating PDF ...")
-        result = subprocess.run(
-            [
-                pdf_converter,
-                "--headless",
-                "--convert-to",
-                'pdf:calc_pdf_Export:{"PageRange":{"type":"string","value":"1"},"ExportNotes":{"type":"boolean","value":false}}',
-                invoice_path,
-                "--outdir",
-                os.path.dirname(invoice_path),
-            ],
-            capture_output=True,
-            text=True,
-        )
+        # A separate profile, since the user's own LibreOffice settings may use another locale
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as profile:
+            settings_path = Path(profile, "user", "registrymodifications.xcu")
+            settings_path.parent.mkdir()
+            settings_path.write_text(SWEDISH_SETTINGS, encoding="utf-8")
+            result = subprocess.run(
+                [
+                    pdf_converter,
+                    f"-env:UserInstallation={Path(profile).as_uri()}",
+                    "--headless",
+                    "--convert-to",
+                    'pdf:calc_pdf_Export:{"PageRange":{"type":"string","value":"1"},"ExportNotes":{"type":"boolean","value":false}}',
+                    invoice_path,
+                    "--outdir",
+                    os.path.dirname(invoice_path),
+                ],
+                capture_output=True,
+                text=True,
+            )
         libreoffice_output = f"{result.stdout}\n{result.stderr}".strip()
 
         if result.returncode != 0:

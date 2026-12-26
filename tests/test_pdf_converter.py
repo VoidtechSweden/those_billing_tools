@@ -1,5 +1,10 @@
+import shutil
 import subprocess
 import sys
+import xml.etree.ElementTree as ElementTree
+from pathlib import Path
+from urllib.parse import urlparse
+from urllib.request import url2pathname
 
 import pytest
 from billing.pdf_converter import InvoicePdfConverter, PdfConversionError
@@ -20,6 +25,10 @@ def convert(tmp_path, monkeypatch):
         def fake_run(command, **kwargs):
             assert command[0] == str(converter)
             assert str(invoice_path) in command
+            profile = next(a for a in command if a.startswith("-env:")).split("=")[1]
+            settings = Path(url2pathname(urlparse(profile).path), "user")
+            # Kept for the tests, since the profile is removed after the conversion
+            shutil.copy(settings / "registrymodifications.xcu", tmp_path)
             # Also on failure, since an incomplete PDF may be left behind
             (tmp_path / "invoice.pdf").touch()
             return subprocess.CompletedProcess(command, returncode, "", "")
@@ -39,6 +48,21 @@ def test_pdf_path_is_returned(convert, tmp_path):
     """
 
     assert convert() == str(tmp_path / "invoice.pdf")
+
+
+def test_swedish_style_is_used(convert, tmp_path):
+    """
+    TEST: Converting an invoice to PDF
+
+    EXPECTED: LibreOffice is set to Swedish, so that numbers are written as 826,5 and not 826.5
+    """
+
+    convert()
+
+    settings = ElementTree.parse(tmp_path / "registrymodifications.xcu")
+    name = "{http://openoffice.org/2001/registry}name"
+    values = {prop.get(name): prop.findtext("value") for prop in settings.iter("prop")}
+    assert values == {"ooSetupSystemLocale": "sv-SE"}
 
 
 @pytest.mark.parametrize(
