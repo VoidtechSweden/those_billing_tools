@@ -91,11 +91,11 @@ def test_server_certificate_is_verified(fake_smtp, answer_prompts):
     assert fake_smtp.tls_context.check_hostname
 
 
-def test_skip_already_sent_mail(fake_smtp, answer_prompts, run_send_invoice):
+def test_skip_already_sent_mail(fake_smtp, answer_prompts, run_send_invoice, capsys):
     """
     TEST: Skipping the Excel mail, as when only the PDF mail failed the last time
 
-    EXPECTED: Only the PDF is sent
+    EXPECTED: Only the PDF is sent, and the result says so
     """
 
     # Invoice number, Excel mail, PDF mail, exit
@@ -106,6 +106,8 @@ def test_skip_already_sent_mail(fake_smtp, answer_prompts, run_send_invoice):
     assert [attachment_names(msg) for msg in fake_smtp.sent] == [
         ["MyCompany Faktura 1.pdf"]
     ]
+    result = capsys.readouterr().out.split("RESULT")[1]
+    assert "Excel invoice    Skipped\nPDF invoice      Sent\n" in result
 
 
 def test_mails_reach_the_right_recipients(fake_smtp, answer_prompts, run_send_invoice):
@@ -179,9 +181,29 @@ def test_failed_excel_mail_stops_the_script(
 
     fake_smtp.error = smtplib.SMTPServerDisconnected("connection lost")
     answer_prompts("1", "", "")
-    with pytest.raises(SystemExit):
+    with pytest.raises(SystemExit) as exit_info:
         run_send_invoice()
 
     output = capsys.readouterr().out
     assert "Could not send Excel invoice email" in output
-    assert "Finished!" not in output
+    assert "RESULT" not in output
+    assert exit_info.value.code == 1
+
+
+def test_failed_pdf_mail_is_reported(
+    fake_smtp, answer_prompts, run_send_invoice, capsys
+):
+    """
+    TEST: Sending an invoice when the server rejects the PDF mail
+
+    EXPECTED: The result tells which mail failed, and the script exits with an error
+    """
+
+    fake_smtp.error = smtplib.SMTPServerDisconnected("connection lost")
+    answer_prompts("1", "s", "", "")
+    with pytest.raises(SystemExit) as exit_info:
+        run_send_invoice()
+
+    result = capsys.readouterr().out.split("RESULT")[1]
+    assert "Excel invoice    Skipped\nPDF invoice      Failed\n" in result
+    assert exit_info.value.code == 1

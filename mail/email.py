@@ -5,7 +5,7 @@ import os
 import smtplib
 import ssl
 from config.config import Configuration
-from utils import input_tools
+from utils import input_tools, output_tools
 
 
 class server_settings:
@@ -33,6 +33,7 @@ class Email:
         self.body_text: str = body_text
         self.cc_recipient: str | None = cc_recipient
         self.attachment_path: str | None = attachment_path
+        self.skipped: bool = False
 
     def add_attachment(self, attachment_path: str) -> None:
         self.attachment_path = attachment_path
@@ -44,26 +45,31 @@ class Email:
         """
         sent = False
 
-        print("")
-        print("================================")
-        print("MAIL:")
-        print("================================")
-        if self.attachment_path is not None:
-            print(f"FILE: {self.attachment_path}")
-        print(f"FROM: <{Configuration.instance().identification.email}>")
+        sender = Configuration.instance().identification.email
+        recipients: list[tuple[str, object]] = [("To", self.recipient)]
         if Configuration.instance().debug.mail_to_self_only:
-            print(
-                f"TO:   <{Configuration.instance().identification.email}> (DEBUG MODE)"
-            )
-        else:
-            print(f"TO:   <{self.recipient}>")
-            if self.cc_recipient:
-                print(f"CC:   <{self.cc_recipient}>")
-        print(f"SUBJECT: '{self.subject_text}'")
-        print(f"BODY:    '{self.body_text}'")
-        print("================================")
-        if input("Press enter to send, s to skip this mail, or ctrl-c to cancel. "):
-            print("Skipped, mail not sent.")
+            recipients = [("To", f"{sender} [TEST MODE: only to you]")]
+        elif self.cc_recipient:
+            recipients.append(("Cc", self.cc_recipient))
+        output_tools.rows(
+            [
+                ("From", sender),
+                *recipients,
+                ("Subject", self.subject_text),
+                (
+                    "Attachment",
+                    (
+                        os.path.normpath(self.attachment_path)
+                        if self.attachment_path
+                        else "None"
+                    ),
+                ),
+            ]
+        )
+        print(f"\n{self.body_text}\n")
+        if input("Press Enter to send, s to skip, Ctrl+C to cancel: "):
+            print("Skipped, email not sent")
+            self.skipped = True
             return True
 
         # Create the container email message.
@@ -72,9 +78,6 @@ class Email:
         msg["Subject"] = self.subject_text
         msg["From"] = Configuration.instance().identification.email
         if Configuration.instance().debug.mail_to_self_only:
-            print(
-                "DEBUG: Overriding recipient to send mail to self only (mail_to_self_only=True)"
-            )
             msg["To"] = Configuration.instance().identification.email
         else:
             msg["To"] = self.recipient
@@ -103,14 +106,14 @@ class Email:
                     subtype=mimetype_split[1],
                     filename=os.path.basename(self.attachment_path),
                 )
-        else:
-            print("NOTE: E-mail has no attached file")
+
+        if not server_settings.SMTP_PASSWORD:
+            server_settings.SMTP_PASSWORD = input_tools.input_password("SMTP password")
 
         # Send the email via the specified SMTP server using STARTTLS.
         try:
-
             print(
-                f"Connecting to SMTP server {server_settings.SMTP_SERVER}:{server_settings.SMTP_PORT}"
+                f"Sending via {server_settings.SMTP_SERVER}:{server_settings.SMTP_PORT} ..."
             )
 
             with smtplib.SMTP(
@@ -118,29 +121,18 @@ class Email:
                 port=server_settings.SMTP_PORT,
                 timeout=20,
             ) as smtp_connection:
-                print("Sending ehlo...")
                 smtp_connection.ehlo()
-                print("Starting TLS...")
                 smtp_connection.starttls(context=ssl.create_default_context())
-                if not server_settings.SMTP_PASSWORD:
-                    server_settings.SMTP_PASSWORD = input_tools.input_password(
-                        "Enter password to SMTP server"
-                    )
-                print("Logging in to SMTP server...")
                 smtp_connection.login(
                     server_settings.SMTP_USER, server_settings.SMTP_PASSWORD
                 )
-                print("Sending e-mail...")
                 response = smtp_connection.send_message(msg)
                 if response:  # send_message returns a dictionary of failed recipients
-                    print(f"Failed to send email: {response}")
+                    print(f"Not delivered to all recipients: {response}")
                 else:
-                    print("Email sent successfully!")
+                    print("[OK] Email sent")
                     sent = True
-        except smtplib.SMTPException as e:
-            print(f"Exception while sending email: {e}")
         except Exception as e:
-            print(f"Unexpected exception: {e}")
-        print("================================\n\n")
+            print(f"Sending failed: {e}")
 
         return sent

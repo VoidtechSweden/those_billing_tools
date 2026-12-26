@@ -126,7 +126,6 @@ class Configuration:
                 f"Template configuration file '{template_file}' not found."
             )
 
-        print(f"Loading configuration from '{self.config_file}'")
         parser = configparser.ConfigParser(interpolation=None)
         templateparser = configparser.ConfigParser()
         templateparser.read(template_file, encoding="utf-8")
@@ -138,7 +137,7 @@ class Configuration:
                 if not parser.has_option(section, option):
                     assert (
                         False
-                    ), f"Missing configuration from template: [{section}] [{option}]"
+                    ), f"Missing configuration in '{self.config_file}': [{section}] [{option}]"
 
         # Load dataclasses and perform substitution until no substitution patterns are found
         for _ in range(MAX_SUBSTITUTION_ROUNDS):

@@ -17,7 +17,7 @@ class NormalHoursField(InvoiceField):
         return "C28"
 
     def _process_value(self) -> None:
-        self.__worked_hours = input_tools.input_number("Enter worked (normal) hours")
+        self.__worked_hours = input_tools.input_number("Normal hours")
 
     def get_description(self) -> str:
         return "Hours (normal)"

@@ -19,9 +19,7 @@ class BillableItemField(InvoiceField):
         return self._field_number
 
     def _process_value(self) -> None:
-        self._billable_value = input_tools.input_number(
-            f"Enter {self.get_description()}"
-        )
+        self._billable_value = input_tools.input_number(self.get_description())
 
     def get_description(self) -> str:
         return self._item_description

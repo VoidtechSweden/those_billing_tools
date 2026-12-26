@@ -19,7 +19,7 @@ class InvoiceNumberField(InvoiceField):
 
     def _process_value(self) -> None:
         self.__invoice_number = input_tools.input_integer(
-            "Enter invoice number", billing_tools.get_latest_invoice_nr() + 1
+            "Invoice number", billing_tools.get_latest_invoice_nr() + 1
         )
 
     def get_description(self) -> str:

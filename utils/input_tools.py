@@ -15,7 +15,7 @@ def input_password(prompt: str) -> str:
         if password:
             return password
         else:
-            print("Password can not be empty.")
+            print("[ERROR] Password can not be empty.")
 
 
 def __input_number(
@@ -41,12 +41,12 @@ def __input_number(
                 return value
             else:
                 print(
-                    "Please enter a positive "
+                    "[ERROR] Please enter a positive "
                     + ("integer." if force_integer else "number.")
                 )
         except ValueError:
             print(
-                "Invalid input. Please enter a positive "
+                "[ERROR] Invalid input. Please enter a positive "
                 + ("integer." if force_integer else "number.")
             )
 
@@ -78,7 +78,9 @@ def input_date(prompt: str, default: datetime) -> datetime:
             date = datetime.strptime(user_input, "%Y-%m-%d")
             return date
         except ValueError:
-            print("Invalid date format. Please enter a date in the format YYYY-MM-DD.")
+            print(
+                "[ERROR] Invalid date format. Please enter a date in the format YYYY-MM-DD."
+            )
 
 
 def select_indexed_item(
@@ -92,12 +94,12 @@ def select_indexed_item(
         print("No items to choose from.")
         return None, None
     print("")
-    print(f"{prompt}:")
+    print(prompt)
     for idx, item in enumerate(items):
-        print(f"{idx + 1}: {item}")
+        print(f"{idx + 1:>3}  {item}")
     while True:
         user_input = input(
-            f"Enter a number between 1 and {len(items)} {"(or press Enter to skip)" if optional_selection else ''}: "
+            f"Number (1-{len(items)}{', or Enter to skip' if optional_selection else ''}): "
         )
         if optional_selection:
             if user_input == "":
@@ -107,7 +109,10 @@ def select_indexed_item(
             if 1 <= index <= len(items):
                 return items[index - 1], index
         except ValueError:
-            print("Invalid input.")
+            pass
+        print(
+            f"[ERROR] {user_input or 'Empty answer'} is not in the list. Enter 1 to {len(items)}."
+        )
 
 
 if __name__ == "__main__":
