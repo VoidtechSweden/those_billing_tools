@@ -130,3 +130,16 @@ def test_find_invoice_from_earlier_year(tmp_path):
         assert os.path.dirname(billing_tools.create_invoice_path(8)) == str(
             invoice_path.parent
         )
+
+
+def test_invoice_with_different_case(tmp_path):
+    """
+    TEST: Reading the number of an invoice whose file name has another case than the pattern
+
+    EXPECTED: The invoice number is found
+    """
+
+    (tmp_path / "mycompany faktura 3.xlsx").touch()
+
+    with temporary_config([("billing", "invoices_path", str(tmp_path))]):
+        assert billing_tools.get_latest_invoice_nr() == 3

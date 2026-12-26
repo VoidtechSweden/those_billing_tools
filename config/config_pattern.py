@@ -120,13 +120,13 @@ class ConfigPattern:
             start_regexp += module.match()
 
         # Find the value that starts after the start_regexp and matches the module_regexp
-        match = re.search(start_regexp, text)
+        match = re.search(start_regexp, text, re.IGNORECASE)
         assert match is not None, f"Pattern '{start_regexp}' not found in {text}"
         prefix: str = match.group(0)
 
         # remove the found prefix from the text
         remaining_text: str = text[len(prefix) :]
-        match2 = re.search(module_regexp, remaining_text)
+        match2 = re.search(module_regexp, remaining_text, re.IGNORECASE)
         assert (
             match2 is not None
         ), f"Pattern module '{targetmodule}' not found in {remaining_text}"
