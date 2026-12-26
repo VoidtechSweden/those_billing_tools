@@ -1,4 +1,4 @@
-#!/usr/bin/env python
+#!/usr/bin/env python3
 # flake8: noqa: E402
 
 from utils.platform_tools import ensure_python3
