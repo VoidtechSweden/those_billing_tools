@@ -20,7 +20,7 @@ Billing tools for THoSE consultants
 
 1. Windows or Linux
 2. Python 3 or later
-3. openpyxl for excel file manipulation (install with pip install openpyxl, or run scripts within pipenv)
+3. openpyxl for excel file manipulation, and pillow to keep images such as logos from the template (install with pip install openpyxl pillow, or run scripts within pipenv)
 4. For PDF conversion: Libreoffice installed
 5. For E-Mailing: Access to an SMTP server (THoSE outlook will not work)
 
