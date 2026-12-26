@@ -1,8 +1,8 @@
 from billing import billing_tools
 from billing.fields.invoice_field import InvoiceField
-from billing.pdf_converter import InvoicePdfConverter
+from billing.pdf_converter import InvoicePdfConverter, PdfConversionError
 from config.config import Configuration
-from utils import platform_tools
+from utils import output_tools, platform_tools
 
 import os
 
@@ -22,6 +22,7 @@ class Invoice:
         self._invoice_number: int = 0
         self._invoice_path: str = ""
         self._pdf_path: str = ""
+        self.pdf_error: str = ""
 
     def add_field(self, field: InvoiceField) -> None:
         """
@@ -41,7 +42,6 @@ class Invoice:
         """
         self._invoice_number = invoice_number
         self._invoice_path = billing_tools.create_invoice_path(invoice_number)
-        print(f"Invoice will be saved as: '{self._invoice_path}'")
 
     def write_invoice(self) -> None:
         """
@@ -60,20 +60,27 @@ class Invoice:
         wb.save(self._invoice_path)
 
         if Configuration.instance().billing.create_pdf:
-            pdf_path = InvoicePdfConverter.convert_invoice(self._invoice_path)
-            if pdf_path is not None:
-                self._pdf_path = pdf_path
+            try:
+                self._pdf_path = InvoicePdfConverter.convert_invoice(self._invoice_path)
+            except PdfConversionError as e:
+                self.pdf_error = str(e)
 
     def print_summary(self) -> None:
-        print("")
-        print("================================")
-        print("\nINVOICE SUMMARY")
-        print("================================")
-        print(f"Template: '{os.path.relpath(self._template_file)}'")
-        for field in self._invoice_fields:
-            print(f"{field.get_description()}: {field.get_value()}")
-        print(f"XLSX: {os.path.relpath(self._invoice_path)}")
-        print(
-            f"PDF: {os.path.relpath(self._pdf_path) if self._pdf_path != '' else 'NO'}"
+        output_tools.heading("SUMMARY")
+        output_tools.rows(
+            [
+                *(
+                    (field.get_description(), field.get_value())
+                    for field in self._invoice_fields
+                ),
+                ("Excel", os.path.normpath(self._invoice_path)),
+                (
+                    "PDF",
+                    (
+                        os.path.normpath(self._pdf_path)
+                        if self._pdf_path
+                        else "Not created"
+                    ),
+                ),
+            ]
         )
-        print("================================")

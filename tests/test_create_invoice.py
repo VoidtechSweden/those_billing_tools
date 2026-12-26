@@ -1,3 +1,5 @@
+import sys
+
 import openpyxl
 import pytest
 
@@ -22,12 +24,13 @@ def run_create_invoice(tmp_path):
         sheet[f"E{row}"] = price
     template.save(tmp_path / "Fakturamall.xlsx")
 
-    def run():
+    def run(config_fields=[]):
         with temporary_config(
             [
                 ("billing", "invoices_path", str(tmp_path)),
                 ("billing", "template_path", str(tmp_path)),
                 ("billing", "create_pdf", "False"),
+                *config_fields,
             ]
         ):
             create_invoice.main()
@@ -89,7 +92,31 @@ def test_existing_invoice_is_not_overwritten(
     existing.write_bytes(b"existing invoice")
 
     answer_prompts("2025-03-31", "1", "")
-    with pytest.raises(SystemExit):
+    with pytest.raises(SystemExit) as exit_info:
         run_create_invoice()
 
     assert existing.read_bytes() == b"existing invoice"
+    assert exit_info.value.code == 1
+
+
+def test_missing_pdf_is_reported(run_create_invoice, answer_prompts, tmp_path, capsys):
+    """
+    TEST: Creating an invoice when LibreOffice is not installed
+
+    EXPECTED: The Excel file is saved, and the ending warns that there is no PDF and why
+    """
+
+    converter = "soffice.exe" if sys.platform == "win32" else "soffice"
+    answer_prompts("2025-03-31", "1", "8", "", "")
+    with pytest.raises(SystemExit):
+        run_create_invoice(
+            [
+                ("billing", "create_pdf", "True"),
+                ("billing", "pdf_converter", str(tmp_path / converter)),
+            ]
+        )
+
+    assert (tmp_path / "MyCompany Faktura 1.xlsx").exists()
+    ending = capsys.readouterr().out.split("[WARNING]")[1]
+    assert "without a PDF" in ending
+    assert "LibreOffice was not found" in ending

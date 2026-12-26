@@ -2,7 +2,7 @@ import subprocess
 import sys
 
 import pytest
-from billing.pdf_converter import InvoicePdfConverter
+from billing.pdf_converter import InvoicePdfConverter, PdfConversionError
 from tests.conftest import temporary_config
 
 
@@ -42,23 +42,29 @@ def test_pdf_path_is_returned(convert, tmp_path):
 
 
 @pytest.mark.parametrize(
-    "failure", [{"returncode": 1}, {"converter_exists": False}], ids=str
+    "failure, message",
+    [
+        ({"returncode": 1}, "returned an error"),
+        ({"converter_exists": False}, "Check pdf_converter"),
+    ],
+    ids=str,
 )
-def test_failed_conversion(convert, failure):
+def test_failed_conversion(convert, failure, message):
     """
     TEST: Converting an invoice when LibreOffice fails or is not installed
 
-    EXPECTED: No path is returned, so that the summary does not claim that a PDF exists
+    EXPECTED: The reason is raised, so that the summary does not claim that a PDF exists
     """
 
-    assert convert(**failure) is None
+    with pytest.raises(PdfConversionError, match=message):
+        convert(**failure)
 
 
 def test_other_program_is_not_run(tmp_path, monkeypatch):
     """
     TEST: Converting an invoice when pdf_converter is another program than LibreOffice
 
-    EXPECTED: The program is not run and no path is returned
+    EXPECTED: The program is not run and the reason is raised
     """
 
     invoice_path = tmp_path / "invoice.xlsx"
@@ -69,6 +75,7 @@ def test_other_program_is_not_run(tmp_path, monkeypatch):
     )
 
     with temporary_config([("billing", "pdf_converter", sys.executable)]):
-        assert InvoicePdfConverter.convert_invoice(str(invoice_path)) is None
+        with pytest.raises(PdfConversionError, match="Check pdf_converter"):
+            InvoicePdfConverter.convert_invoice(str(invoice_path))
 
     assert commands == []

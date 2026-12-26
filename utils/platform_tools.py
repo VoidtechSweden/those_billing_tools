@@ -3,7 +3,7 @@ import os
 import sys
 from typing import Any
 
-from utils.exit_tools import paused_exit
+from utils.exit_tools import error_exit, paused_exit
 
 
 def try_import(module_name: str, package_name: str | None = None) -> Any:
@@ -15,10 +15,9 @@ def try_import(module_name: str, package_name: str | None = None) -> Any:
         module = importlib.import_module(module_name, package_name)
         return module
     except ImportError:
-        print(
-            f"Error: Could not import module '{module_name}'. Try installing using pip install {package_name}"
+        error_exit(
+            f"Could not import module '{module_name}'.\nTry installing it with: pip install {package_name or module_name}"
         )
-        paused_exit("Unresolvable dependency encountered")
 
 
 def ensure_python3() -> None:

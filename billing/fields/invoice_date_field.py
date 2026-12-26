@@ -22,7 +22,7 @@ class InvoiceDateField(InvoiceField):
 
     def _process_value(self) -> None:
         self.__invoice_date = input_tools.input_date(
-            "Enter date (YYYY-MM-DD)", datetime.now()
+            "Invoice date (YYYY-MM-DD)", datetime.now()
         )
 
     def get_description(self) -> str:

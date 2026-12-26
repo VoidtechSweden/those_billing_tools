@@ -9,7 +9,7 @@ from billing.fields.invoice_number_field import InvoiceNumberField
 from billing.fields.item_fields_generator import ItemFieldsGenerator
 from billing.fields.month_period_field import MonthPeriodField
 from billing.invoice import Invoice
-from utils import exit_tools
+from utils import exit_tools, output_tools
 
 from billing import billing_tools
 
@@ -19,11 +19,14 @@ import sys
 
 
 def main() -> None:
-    print(f"Creating invoice for {Configuration.instance().identification.company}")
+    config = Configuration.instance()
+    output_tools.heading(f"CREATE INVOICE - {config.identification.company}")
+    output_tools.rows([("Config", config.config_file)])
 
     # Get the correct template to use
     template_file: str = billing_tools.get_invoice_template_file()
-    print(f"Using billing template: '{template_file}'")
+    output_tools.rows([("Template", template_file)])
+    print("")
     invoice = Invoice(template_file)
 
     # Get invoice date
@@ -31,7 +34,6 @@ def main() -> None:
     invoice.add_field(date_field)
     month_field = MonthPeriodField(date_field.get_date())
     invoice.add_field(month_field)
-    print("Billing period: " + month_field.get_value())
 
     # Get new invoice number
     invoice_number_field = InvoiceNumberField()
@@ -40,9 +42,8 @@ def main() -> None:
     invoice.add_field(invoice_number_field)
 
     if billing_tools.invoice_already_exists(invoice_number):
-        exit_tools.paused_exit(
-            f"Invoice with number {invoice_number} already exists",
-            "Exiting to avoid overwriting an existing file.",
+        exit_tools.error_exit(
+            f"Invoice {invoice_number} already exists\nNo file was changed. Run again with another number."
         )
 
     # Generate the fields for billing hours or other items
@@ -52,7 +53,11 @@ def main() -> None:
     invoice.write_invoice()
     invoice.print_summary()
 
-    exit_tools.paused_exit("Invoice created")
+    if invoice.pdf_error:
+        exit_tools.paused_exit(
+            f"\n[WARNING] Invoice {invoice_number} created, but without a PDF\n{invoice.pdf_error}"
+        )
+    exit_tools.paused_exit(f"\n[OK] Invoice {invoice_number} created")
 
 
 if __name__ == "__main__":

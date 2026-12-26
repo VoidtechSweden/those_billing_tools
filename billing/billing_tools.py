@@ -138,14 +138,14 @@ def get_invoice_template_file() -> str:
     template_prefix = Configuration.instance().billing.template_prefix
     template_path = Configuration.instance().billing.template_path
     template_files = [
-        os.path.join(template_path, f)
+        os.path.normpath(os.path.join(template_path, f))
         for f in os.listdir(template_path)
         if os.path.isfile(os.path.join(template_path, f))
         and f.startswith(template_prefix)
         and f.endswith(".xlsx")
     ]
     if not template_files:
-        exit_tools.paused_exit(
+        exit_tools.error_exit(
             f"No template file with prefix '{template_prefix}' found in '{template_path}'"
         )
     elif len(template_files) == 1:
