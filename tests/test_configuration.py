@@ -220,3 +220,26 @@ def test_number_outside_invoice_pattern():
     with pytest.raises(AssertionError, match="invoice_subject"):
         with temporary_config([("mailing", "invoice_subject", "Faktura {number}")]):
             pass
+
+
+def test_email_substitution_and_percent_sign():
+    """
+    TEST: Loading a configuration file with the {email} substitution pattern and a percent sign
+
+    EXPECTED: The email is substituted and the percent sign is kept
+    """
+
+    with temporary_config([("mailing", "pdf_body", "100% {email}")]):
+        assert Configuration.instance().mailing.pdf_body == "100% user@domain.com"
+
+
+def test_self_referring_placeholder():
+    """
+    TEST: Loading a configuration file with a placeholder that refers to itself
+
+    EXPECTED: AssertionError is raised, instead of loading forever
+    """
+
+    with pytest.raises(AssertionError, match="refer to themselves"):
+        with temporary_config([("identification", "name", "{name}")]):
+            pass

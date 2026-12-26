@@ -4,6 +4,9 @@ from config.config_pattern import ConfigPattern
 
 from dataclasses import dataclass
 
+# Each round resolves one level of placeholders that refer to other placeholders
+MAX_SUBSTITUTION_ROUNDS = 10
+
 
 @dataclass
 class IdentificationConfig:
@@ -123,7 +126,7 @@ class Configuration:
             )
 
         print(f"Loading configuration from '{self.config_file}'")
-        parser = configparser.ConfigParser()
+        parser = configparser.ConfigParser(interpolation=None)
         templateparser = configparser.ConfigParser()
         templateparser.read(template_file, encoding="utf-8")
         parser.read(self.config_file, encoding="utf-8")
@@ -137,7 +140,7 @@ class Configuration:
                     ), f"Missing configuration from template: [{section}] [{option}]"
 
         # Load dataclasses and perform substitution until no substitution patterns are found
-        while True:
+        for _ in range(MAX_SUBSTITUTION_ROUNDS):
             substitution_performed = False
             self.__populate_dataclasses_from_parser(parser)
 
@@ -166,3 +169,7 @@ class Configuration:
 
             if not substitution_performed:
                 break
+        else:
+            assert (
+                False
+            ), "Could not resolve all placeholders. Check for placeholders that refer to themselves"

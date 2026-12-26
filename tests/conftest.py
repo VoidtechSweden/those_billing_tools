@@ -12,7 +12,7 @@ CONFIG_TEMPLATE_PATH = os.path.join(os.path.dirname(__file__), "../template.conf
 def temporary_config(updated_fields=[], invalid=False):
     """Create and use temporary configuration file for testing purposes."""
 
-    config = configparser.ConfigParser()
+    config = configparser.ConfigParser(interpolation=None)
     config.read(CONFIG_TEMPLATE_PATH, encoding="utf-8")
 
     for section, option, value in updated_fields:
