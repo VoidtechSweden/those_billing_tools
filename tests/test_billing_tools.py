@@ -2,6 +2,8 @@ import contextlib
 import os
 import shutil
 import tempfile
+
+import pytest
 from billing import billing_tools
 from config.config import Configuration
 from tests.conftest import temporary_config
@@ -85,3 +87,22 @@ def test_invoice_numbers():
             assert invoices_path in os.path.dirname(
                 new_invoice_path
             ), "Failed to create correct invoice path for new invoice number."
+
+
+@pytest.mark.parametrize("placeholder", ["company", "name"])
+def test_special_characters_in_pattern(placeholder):
+    """
+    TEST: Finding invoices when the company or sender name contains regexp characters
+
+    EXPECTED: The existing invoice is found, so that it can not be overwritten
+    """
+
+    config_fields = [
+        ("billing", "invoice_pattern", f"{{{placeholder}}} Faktura {{number}}"),
+        ("identification", placeholder, "C++ (Sweden) AB"),
+    ]
+
+    with temporary_config(updated_fields=config_fields):
+        with temporary_invoices([1]):
+            assert billing_tools.invoice_already_exists(1)
+            assert billing_tools.get_latest_invoice_nr() == 1
