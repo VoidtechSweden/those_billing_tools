@@ -52,3 +52,23 @@ def test_failed_conversion(convert, failure):
     """
 
     assert convert(**failure) is None
+
+
+def test_other_program_is_not_run(tmp_path, monkeypatch):
+    """
+    TEST: Converting an invoice when pdf_converter is another program than LibreOffice
+
+    EXPECTED: The program is not run and no path is returned
+    """
+
+    invoice_path = tmp_path / "invoice.xlsx"
+    invoice_path.touch()
+    commands = []
+    monkeypatch.setattr(
+        subprocess, "run", lambda command, **kwargs: commands.append(command)
+    )
+
+    with temporary_config([("billing", "pdf_converter", sys.executable)]):
+        assert InvoicePdfConverter.convert_invoice(str(invoice_path)) is None
+
+    assert commands == []
