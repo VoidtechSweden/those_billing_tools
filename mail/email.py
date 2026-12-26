@@ -40,7 +40,7 @@ class Email:
     def send(self) -> bool:
         """
         Send an email with an optional attachment
-        return True if sent OK, False if failed
+        return True if sent OK or skipped by the user, False if failed
         """
         sent = False
 
@@ -62,7 +62,9 @@ class Email:
         print(f"SUBJECT: '{self.subject_text}'")
         print(f"BODY:    '{self.body_text}'")
         print("================================")
-        input("Press enter to send or ctrl-c to cancel.")
+        if input("Press enter to send, s to skip this mail, or ctrl-c to cancel. "):
+            print("Skipped, mail not sent.")
+            return True
 
         # Create the container email message.
         msg = EmailMessage()

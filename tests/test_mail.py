@@ -61,3 +61,26 @@ def test_server_certificate_is_verified(fake_smtp, monkeypatch):
     assert fake_smtp.tls_context is not None
     assert fake_smtp.tls_context.verify_mode == ssl.CERT_REQUIRED
     assert fake_smtp.tls_context.check_hostname
+
+
+def test_skip_already_sent_mail(fake_smtp, monkeypatch, tmp_path):
+    """
+    TEST: Skipping the Excel mail, as when only the PDF mail failed the last time
+
+    EXPECTED: Only the PDF is sent
+    """
+
+    (tmp_path / "MyCompany Faktura 1.xlsx").touch()
+    (tmp_path / "MyCompany Faktura 1.pdf").touch()
+
+    # Invoice number, Excel mail, PDF mail, exit
+    answers = iter(["1", "s", "", ""])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(answers))
+
+    with temporary_config([("billing", "invoices_path", str(tmp_path))]):
+        import send_invoice  # Reads the configuration on import
+
+        with pytest.raises(SystemExit):
+            send_invoice.main()
+
+    assert fake_smtp.sent == ["MyCompany Faktura 1.pdf"]

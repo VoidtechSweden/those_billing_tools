@@ -42,7 +42,7 @@ For detailed description about each field in the config file, see [Configuration
 1. Make sure you have configured SMTP correctly in the config 
 2. Run `send_invoice.py` (Either by running from explorer, or from terminal)
 3. Select the invoice number you want to send.
-4. The script will email the invoice to THoSE and optionally to your billing system, depending on your configuration.
+4. The script will email the invoice to THoSE and optionally to your billing system, depending on your configuration. Each mail can be skipped, for example if only the PDF mail failed the last time.
 > **Note**: Your own email will always get a bcc of the sent emails
 
 ### Tips
