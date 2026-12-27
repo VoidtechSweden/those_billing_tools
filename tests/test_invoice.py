@@ -1,5 +1,6 @@
 import openpyxl
 from openpyxl.drawing.image import Image
+from openpyxl.styles import Font
 from PIL import Image as PILImage
 
 from billing.invoice import Invoice
@@ -54,3 +55,30 @@ def test_all_columns_fit_on_the_page(tmp_path):
     assert sheet.sheet_properties.pageSetUpPr.fitToPage  # type: ignore[union-attr]
     assert sheet.page_setup.fitToWidth == 1
     assert sheet.page_setup.fitToHeight == 0
+
+
+def test_bold_font_names_use_the_bold_flag(tmp_path):
+    """
+    TEST: Writing an invoice from a template with a "-Bold" font and a normal font
+
+    EXPECTED: The "-Bold" font is replaced by its normal font with the bold flag, the other is unchanged
+    """
+
+    template = openpyxl.Workbook()
+    template.worksheets[0]["A1"].font = Font(name="Akkurat-Bold", size=12)
+    template.worksheets[0]["A2"].font = Font(name="Akkurat-Light", size=12)
+    template.save(tmp_path / "template.xlsx")
+
+    config_fields = [
+        ("billing", "invoices_path", str(tmp_path)),
+        ("billing", "create_pdf", "False"),
+    ]
+    with temporary_config(updated_fields=config_fields):
+        invoice = Invoice(str(tmp_path / "template.xlsx"))
+        invoice.set_invoice_number(1)
+        invoice.write_invoice()
+
+    sheet = openpyxl.load_workbook(tmp_path / "MyCompany Faktura 1.xlsx").worksheets[0]
+    bold, light = sheet["A1"].font, sheet["A2"].font
+    assert (bold.name, bold.bold, bold.size) == ("Akkurat", True, 12)
+    assert (light.name, light.bold, light.size) == ("Akkurat-Light", False, 12)
