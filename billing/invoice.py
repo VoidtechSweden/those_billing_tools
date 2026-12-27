@@ -5,6 +5,7 @@ from config.config import Configuration
 from utils import output_tools, platform_tools
 
 import os
+from copy import copy
 
 openpyxl = platform_tools.try_import("openpyxl")
 PageSetupProperties = openpyxl.worksheet.properties.PageSetupProperties
@@ -57,6 +58,16 @@ class Invoice:
         # Write all fields
         for field in self._invoice_fields:
             ws[field.get_field()] = field.get_value()
+
+        # If a "-Bold" font is missing, its replacement is only bold if the bold flag is set
+        for sheet in wb.worksheets:
+            for row in sheet.iter_rows():
+                for cell in row:
+                    if (cell.font.name or "").lower().endswith("-bold"):
+                        font = copy(cell.font)
+                        font.name = font.name[: -len("-bold")]
+                        font.bold = True
+                        cell.font = font
 
         # A missing template font can widen the columns past the only page in the PDF
         ws.sheet_properties.pageSetUpPr = PageSetupProperties(fitToPage=True)
